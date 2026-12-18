@@ -1,0 +1,52 @@
+name: M2 ARM64 accepted artifact publish
+on:
+  push:
+    branches: [deployment/m2-arm64-20261218]
+    paths: ['.github/workflows/m2-arm64-publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  packages: write
+concurrency:
+  group: m2-arm64-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/deployment/m2-arm64-20261218'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - name: Download and verify accepted artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir release image
+          gh run download 50253174497 --name frontend-build --dir release
+          test "$(find release -name 'frontend-build.tar.gz' -type f | wc -l)" = 1
+          cp "$(find release -name 'frontend-build.tar.gz' -type f)" image/frontend-build.tar.gz
+          echo '8f912a0b600732645b1f51ef12faa334102b923b98679c19d3db46e96070e096  image/frontend-build.tar.gz' | sha256sum -c -
+          cat > image/Dockerfile <<'EOF'
+          FROM node:22-bookworm-slim
+          WORKDIR /app
+          COPY frontend-build.tar.gz /tmp/frontend-build.tar.gz
+          RUN tar -xzf /tmp/frontend-build.tar.gz -C /app && rm /tmp/frontend-build.tar.gz && npm ci --no-audit --no-fund && node -e 'require("next"); require("sharp")' && chown -R node:node /app
+          USER node
+          ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
+          EXPOSE 3000
+          CMD ["node","node_modules/next/dist/bin/next","start","-H","0.0.0.0","-p","3000"]
+          EOF
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:m2-accepted-20261218-${GITHUB_RUN_ID}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --platform linux/arm64 --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$image" image
+          test "$(docker image inspect -f '{{.Architecture}}' "$image")" = arm64
+          docker push "$image"
+          docker image inspect -f '{{index .RepoDigests 0}}' "$image" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker logout ghcr.io
