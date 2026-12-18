@@ -13,7 +13,7 @@ export default async function Page() {
             Manage assigned cohorts and learner delivery.
           </p>
         </div>
-        <Button>Create Batch</Button>
+        <Button asChild><Link href="/trainer/governance">Request Batch</Link></Button>
       </div>
       {data.items.length ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -43,3 +43,6 @@ export default async function Page() {
     </div>
   );
 }
+
+// Authenticated pages must render per request; never fetch user data at build time.
+export const dynamic = 'force-dynamic';

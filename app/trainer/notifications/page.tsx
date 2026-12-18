@@ -1,9 +1,7 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
+import { WorkspaceNotifications } from "@/components/dashboard/WorkspaceAccount";
+
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Notifications"
-      description="Review trainer alerts supplied by the notification service."
-    />
-  );
+  return <WorkspaceNotifications role="trainer" />;
 }
+
+export const dynamic = "force-dynamic";

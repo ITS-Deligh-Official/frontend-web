@@ -1,4 +1,5 @@
 import axios from "axios";
+import { toast } from "sonner";
 import { post } from "./api";
 import { API_ENDPOINTS } from "@/lib/constants";
 import { FRONTEND_API_ENDPOINTS } from "@/lib/config/shared";
@@ -49,8 +50,29 @@ export const authService = {
   completeProfile: (payload: Record<string, unknown>) =>
     post<AuthResponse["user"]>(API_ENDPOINTS.completeProfile, payload),
   async logout(): Promise<void> {
-    await axios.post(FRONTEND_API_ENDPOINTS.logout, undefined, {
-      withCredentials: true,
-    });
+    const response = await axios.post(
+      FRONTEND_API_ENDPOINTS.logout,
+      undefined,
+      {
+        withCredentials: true,
+        timeout: 120000,
+      },
+    );
+
+    const result = response.data;
+
+    if (
+      result?.success !== true ||
+      result.data?.localCredentialsCleared !== true ||
+      typeof result.data?.serverRevocationConfirmed !== "boolean"
+    ) {
+      throw new Error("Local logout could not be confirmed.");
+    }
+
+    if (!result.data.serverRevocationConfirmed) {
+      toast.warning(
+        "Signed out locally. Server session revocation could not be confirmed.",
+      );
+    }
   },
 };

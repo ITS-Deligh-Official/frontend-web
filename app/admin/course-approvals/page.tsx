@@ -1,9 +1,3 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
-export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Course approval"
-      description="Review submitted courses with auditable approval decisions."
-    />
-  );
-}
+import { OperationalRecords } from "@/components/dashboard/OperationalRecords";
+export const dynamic="force-dynamic";
+export default function Page(){return <OperationalRecords kind="approvals"/>;}

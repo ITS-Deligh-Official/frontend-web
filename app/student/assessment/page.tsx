@@ -17,3 +17,6 @@ export default async function StudentAssessmentPage() {
     </div>
   );
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

@@ -1,3 +1,4 @@
+import { boundedJson } from "@/lib/security/web-boundary";
 import { NextRequest, NextResponse } from "next/server";
 import { SERVER_CONFIG } from "@/lib/config/server";
 import { API_ENDPOINTS, PUBLIC_SIGNUP_ROLES } from "@/lib/config/shared";
@@ -6,7 +7,7 @@ import { isTrustedMutationOrigin } from "@/lib/security/request";
 export const runtime = "nodejs";
 const allowedSignupRoles = new Set<string>(PUBLIC_SIGNUP_ROLES);
 
-/** Public registration gateway. Admin roles are deliberately rejected here. */
+/** Public registration gateway. Privileged and institution roles are rejected. */
 export async function POST(request: NextRequest) {
   if (!isTrustedMutationOrigin(request)) {
     return NextResponse.json(
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
       { success: false, message: "Registration request is too large." },
       { status: 413 },
     );
-  const payload = await request.json().catch(() => null);
+  const payload = await boundedJson(request, 16 * 1024).catch(() => null) as Record<string, unknown> | null;
   if (
     !payload ||
     typeof payload.fullName !== "string" ||
@@ -39,9 +40,9 @@ export async function POST(request: NextRequest) {
     payload.fullName.trim().length < 2 ||
     payload.fullName.length > 120 ||
     payload.email.trim().length > 254 ||
-    payload.mobile.trim().length > 32 ||
+    payload.mobile.trim().length > 20 ||
     payload.password.length < 8 ||
-    payload.password.length > 1024
+    new TextEncoder().encode(payload.password).length > 72
   )
     return NextResponse.json(
       { success: false, message: "Invalid registration request." },
@@ -69,14 +70,37 @@ export async function POST(request: NextRequest) {
           role: payload.role,
         }),
         signal: controller.signal,
-        cache: "no-store",
+        redirect: "error",
+      cache: "no-store",
       },
     );
-    const body = await upstream.json().catch(() => ({
-      success: false,
-      message: "Registration service returned an invalid response.",
-    }));
-    return NextResponse.json(body, { status: upstream.status });
+    const body = await upstream.json().catch(() => null);
+
+    if (
+      !body ||
+      typeof body !== "object" ||
+      typeof body.success !== "boolean"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Registration service returned an invalid response.",
+        },
+        { status: 502 },
+      );
+    }
+
+    if (upstream.ok && body.success !== true) {
+      return NextResponse.json(
+        { success: false, message: "Registration failed." },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json(body, {
+      status: upstream.status,
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "AbortError";
     return NextResponse.json(

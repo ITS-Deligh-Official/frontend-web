@@ -1,9 +1,7 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
+import { WorkspaceProfile } from "@/components/dashboard/WorkspaceAccount";
+
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Trainer profile"
-      description="Maintain trainer expertise and professional profile information."
-    />
-  );
+  return <WorkspaceProfile />;
 }
+
+export const dynamic = "force-dynamic";

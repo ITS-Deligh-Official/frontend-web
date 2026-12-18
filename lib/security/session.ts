@@ -19,12 +19,19 @@ export function normalizeRole(role: string): SystemRole {
 }
 
 export function primaryRole(roles: readonly string[]): SystemRole {
-  const normalized = roles.map(normalizeRole);
-  return normalized.includes("super_admin")
-    ? "super_admin"
-    : normalized.includes("admin")
-      ? "admin"
-      : (normalized[0] ?? "user");
+  const normalized = new Set(roles.map(normalizeRole));
+
+  const priority: readonly SystemRole[] = [
+    "super_admin",
+    "admin",
+    "institution",
+    "trainer",
+    "recruiter",
+    "student",
+    "user",
+  ];
+
+  return priority.find((role) => normalized.has(role)) ?? "user";
 }
 
 export function signRole(role: SystemRole): string {

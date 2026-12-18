@@ -1,9 +1,2 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
-export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Assessment monitoring"
-      description="Track assessments and integrity signals returned by the assessment service."
-    />
-  );
-}
+export const dynamic="force-dynamic";
+export default function Page(){return <section className="rounded-xl border border-grey-20 bg-white p-6 space-y-3"><h1 className="text-xl font-semibold text-primary">Assessment administration</h1><p className="text-sm text-grey-60">The current backend reserves this administrative operation for explicitly authorized Super Admin accounts. No access is granted from this workspace. Use the appropriate authorized workspace or contact a Super Admin.</p></section>;}

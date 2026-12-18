@@ -1,9 +1,8 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
+import CampusControlV2 from "@/components/super-admin/CampusControlV2";
+
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Roles & permissions"
-      description="Define role policies while the backend remains the enforcement authority."
-    />
-  );
+  return <CampusControlV2 section="roles" />;
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

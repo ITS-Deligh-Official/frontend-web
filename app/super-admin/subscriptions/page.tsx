@@ -1,9 +1,8 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
+import CampusControlV2 from "@/components/super-admin/CampusControlV2";
+
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Subscriptions"
-      description="Manage plans and subscription lifecycle from billing services."
-    />
-  );
+  return <CampusControlV2 section="subscriptions" />;
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

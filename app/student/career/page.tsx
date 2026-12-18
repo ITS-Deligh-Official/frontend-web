@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import ProgressRing from "@/components/dashboard/ProgressRing";
 import ProgressBar from "@/components/dashboard/ProgressBar";
@@ -46,6 +47,27 @@ export default async function StudentCareerPage() {
           right now.
         </p>
       </div>
+
+      <Card className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-semibold text-primary">
+              Recruitment privacy
+            </h2>
+            <p className="mt-1 text-sm text-grey-60">
+              Control whether recruiters can discover your profile
+              and view eligible academic information.
+            </p>
+          </div>
+          <Link
+            href="/student/recruitment-privacy"
+            className="inline-flex items-center gap-2 rounded-lg border border-grey-30 px-4 py-2 text-sm font-semibold text-primary hover:bg-grey-5"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            Manage privacy
+          </Link>
+        </div>
+      </Card>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -108,3 +130,6 @@ export default async function StudentCareerPage() {
     </div>
   );
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

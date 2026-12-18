@@ -1,9 +1,8 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
+import CampusControlV2 from "@/components/super-admin/CampusControlV2";
+
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Manage admins"
-      description="Provision and govern administrator access with audited operations."
-    />
-  );
+  return <CampusControlV2 section="admins" />;
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

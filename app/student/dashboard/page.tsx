@@ -163,3 +163,6 @@ export default async function StudentDashboardPage() {
     </div>
   );
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

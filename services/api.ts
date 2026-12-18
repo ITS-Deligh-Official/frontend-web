@@ -1,7 +1,45 @@
 import axios, { type AxiosRequestConfig } from "axios";
 import { api } from "@/lib/axios";
 import { API_BASE_URL } from "@/lib/constants";
+import {
+  buildTrustedSsrApiUrl,
+  resolveTrustedSsrOrigin,
+} from "@/lib/security/trusted-server-origin";
 import type { ApiResponse } from "@/types/api";
+
+export class ApiContractError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ApiContractError";
+  }
+}
+
+function unwrapResponse<T>(value: unknown): T {
+  if (!value || typeof value !== "object") {
+    throw new ApiContractError(
+      "Invalid API response.",
+    );
+  }
+
+  const envelope = value as {
+    success?: unknown;
+    message?: unknown;
+    data?: T;
+  };
+
+  if (envelope.success !== true) {
+    throw new ApiContractError(
+      typeof envelope.message === "string" &&
+        envelope.message.trim()
+        ? envelope.message
+        : "The requested operation was unsuccessful.",
+    );
+  }
+
+  // Successful void operations may omit the data field.
+  // Individual domain services validate their required payloads.
+  return envelope.data as T;
+}
 
 async function request<T>(
   method: AxiosRequestConfig["method"],
@@ -16,34 +54,30 @@ async function request<T>(
       data: body,
       params,
     });
-    return data.data;
+    return unwrapResponse<T>(data);
   }
-  const { headers } = await import("next/headers");
-  const incoming = await headers();
-  const host = incoming.get("host");
-  if (!host)
-    throw new Error(
-      "Unable to resolve the application host for an authenticated request.",
-    );
-  const protocol = incoming.get("x-forwarded-proto") ?? "http";
-  const cookie = incoming.get("cookie") ?? "";
-  console.info("[SSR API diagnostic]", {
-    hostPresent: Boolean(host),
-    cookieHeaderPresent: Boolean(cookie),
-    sessionCookiePresent: cookie
-      .split(";")
-      .some((item) => item.trim().startsWith("deligh_session=")),
-    targetPath: `${API_BASE_URL}${url}`,
+
+  // Server-to-server calls may forward session cookies only to a trusted,
+  // operator-configured origin. Never use incoming Host/X-Forwarded-Proto here.
+  const trustedOrigin = resolveTrustedSsrOrigin({
+    internalOrigin: process.env.INTERNAL_FRONTEND_ORIGIN,
+    publicOrigin: process.env.FRONTEND_ORIGIN,
+    nodeEnv: process.env.NODE_ENV,
   });
+  const destination = buildTrustedSsrApiUrl(trustedOrigin, API_BASE_URL, url);
+  const { headers } = await import("next/headers");
+  const cookie = (await headers()).get("cookie") ?? "";
+
   const { data } = await axios.request<ApiResponse<T>>({
     method,
-    url: `${protocol}://${host}${API_BASE_URL}${url}`,
+    url: destination,
     data: body,
     params,
     timeout: Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS ?? "15000"),
     headers: { Accept: "application/json", Cookie: cookie },
+    maxRedirects: 0,
   });
-  return data.data;
+  return unwrapResponse<T>(data);
 }
 export const get = <T>(url: string, params?: Record<string, unknown>) =>
   request<T>("GET", url, undefined, params);

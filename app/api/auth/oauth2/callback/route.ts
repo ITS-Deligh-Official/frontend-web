@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/security/web-boundary";
 import { NextRequest, NextResponse } from "next/server";
 
 import { SERVER_CONFIG } from "@/lib/config/server";
@@ -8,15 +9,27 @@ import {
 } from "@/lib/security/session";
 
 export async function GET(request: NextRequest) {
+  const origin = publicOrigin(process.env.FRONTEND_ORIGIN);
+  if (!origin) return new NextResponse(null,{status:503,headers:{"Cache-Control":"no-store"}});
+  const redirect = (path:string) => NextResponse.redirect(new URL(path,origin),{headers:{"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
   const sessionCookie = request.cookies.get(
     SERVER_CONFIG.sessionCookieName,
   )?.value;
 
-  if (!sessionCookie) {
-    return NextResponse.redirect(
-      new URL("/login?error=oauth_failed", request.url),
-    );
+  // Backend must have set both cookies on this public frontend host.
+  // A cross-host OAuth callback cannot transfer host-only cookies.
+  const refreshCookie = request.cookies.get(
+    SERVER_CONFIG.refreshCookieName,
+  )?.value;
+  if (!sessionCookie || !refreshCookie) {
+    return redirect("/login?error=oauth_failed");
   }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    SERVER_CONFIG.requestTimeoutMs,
+  );
 
   try {
     const backendResponse = await fetch(
@@ -28,18 +41,19 @@ export async function GET(request: NextRequest) {
           Authorization: `Bearer ${sessionCookie}`,
         },
         cache: "no-store",
+        redirect: "error",
+        signal: controller.signal,
       },
     );
 
     if (!backendResponse.ok) {
-      return NextResponse.redirect(
-        new URL("/login?error=oauth_failed", request.url),
-      );
+      return redirect("/login?error=oauth_failed");
     }
 
     const body = await backendResponse.json();
 
-    const user = body?.data ?? body?.user ?? body;
+    const user = body?.data;
+    if (body?.success !== true || user?.emailVerified !== true) return redirect("/login?error=oauth_failed");
 
     const roles: string[] = Array.isArray(user?.roles)
       ? user.roles
@@ -47,11 +61,29 @@ export async function GET(request: NextRequest) {
         ? [user.role]
         : [];
 
+    const knownRoles = new Set([
+      "SUPER_ADMIN",
+      "ADMIN",
+      "STUDENT",
+      "TRAINER",
+      "RECRUITER",
+      "INSTITUTION",
+    ]);
+
+    if (
+      roles.length === 0 ||
+      !roles.every(
+        (item) =>
+          typeof item === "string" &&
+          knownRoles.has(item.trim().toUpperCase()),
+      )
+    ) {
+      return redirect("/login?error=oauth_failed");
+    }
+
     const role = primaryRole(roles);
 
-    const response = NextResponse.redirect(
-      new URL(getRoleHome(role), request.url),
-    );
+    const response = redirect(getRoleHome(role));
 
     response.cookies.set(
       SERVER_CONFIG.roleCookieName,
@@ -67,8 +99,8 @@ export async function GET(request: NextRequest) {
 
     return response;
   } catch {
-    return NextResponse.redirect(
-      new URL("/login?error=oauth_failed", request.url),
-    );
+    return redirect("/login?error=oauth_failed");
+  } finally {
+    clearTimeout(timeout);
   }
 }

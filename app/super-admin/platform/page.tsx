@@ -1,9 +1,8 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
+import CampusControlV2 from "@/components/super-admin/CampusControlV2";
+
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Platform configuration"
-      description="Control platform-level behavior without client-side secrets or embedded values."
-    />
-  );
+  return <CampusControlV2 section="platform" />;
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

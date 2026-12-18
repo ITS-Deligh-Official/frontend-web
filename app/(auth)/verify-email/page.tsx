@@ -123,7 +123,7 @@ function VerifyEmailContent() {
         Your email is verified!
       </p>
       <Button asChild className="mt-2 w-full">
-        <Link href="/complete-profile">Continue</Link>
+        <Link href="/login">Sign in to continue</Link>
       </Button>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import DashboardShell from "@/components/dashboard/DashboardShell";
-import { DASHBOARD_NAV } from "@/data/dashboardNav";
+import { DASHBOARD_CONFIG } from "@/data/dashboardNav";
 
 export default function InstitutionLayout({
   children,
@@ -10,7 +10,9 @@ export default function InstitutionLayout({
 }) {
   return (
     <DashboardShell
-      navItems={DASHBOARD_NAV.institution}
+      navItems={DASHBOARD_CONFIG.institution.nav}
+      workspaceLabel={DASHBOARD_CONFIG.institution.label}
+      workspaceEyebrow={DASHBOARD_CONFIG.institution.eyebrow}
       profileHref="/institution/profile"
       notificationsHref="/institution/notifications"
     >

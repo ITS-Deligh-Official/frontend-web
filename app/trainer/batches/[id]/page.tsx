@@ -8,3 +8,6 @@ export default async function Page({
   const { id } = await params;
   return <TrainerBatchDetailView data={await trainerService.getBatch(id)} />;
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

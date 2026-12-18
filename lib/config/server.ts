@@ -22,10 +22,11 @@ const requiredSecret = (name: string, value: string | undefined): string => {
 };
 
 export const SERVER_CONFIG = Object.freeze({
+  // Accept legacy documented /api/v1 roots but send all /v1/* calls to /api/v1/*.
   backendApiUrl: required(
     "BACKEND_API_URL",
     process.env.BACKEND_API_URL,
-  ).replace(/\/$/, ""),
+  ).replace(/\/$/, "").replace(/\/api\/v1$/, "/api"),
   sessionCookieName: process.env.SESSION_COOKIE_NAME ?? "deligh_session",
   refreshCookieName: process.env.REFRESH_COOKIE_NAME ?? "deligh_refresh",
   roleCookieName: process.env.ROLE_COOKIE_NAME ?? "deligh_role",
@@ -37,7 +38,11 @@ export const SERVER_CONFIG = Object.freeze({
   sessionRememberMaxAgeSeconds: Number(
     process.env.SESSION_REMEMBER_MAX_AGE_SECONDS ?? "604800",
   ),
-  cookieSecure: process.env.NODE_ENV === "production",
+  cookieSecure: !(
+    process.env.DELIGH_LOCAL_HTTP === "true" &&
+    process.env.FRONTEND_ORIGIN === "http://127.0.0.1:3100" &&
+    process.env.HOSTNAME === "127.0.0.1"
+  ),
 });
 
 if (

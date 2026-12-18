@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -203,18 +204,24 @@ export default function CourseBrowser({
                         className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
                       />
                     </Button>
-                    <Button
-                      size="sm"
-                      className="flex-1"
-                      onClick={() => handleEnroll(course)}
-                      disabled={enrollingId === course.id}
-                    >
-                      {enrollingId === course.id
-                        ? "Enrolling…"
-                        : course.enrolled
-                          ? "Continue"
-                          : "Enroll Now"}
-                    </Button>
+                    {course.hasGovernedBatch && !course.enrolled ? (
+                      <Button size="sm" className="flex-1" asChild>
+                        <Link href="/student/batches">Choose batch</Link>
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleEnroll(course)}
+                        disabled={enrollingId === course.id}
+                      >
+                        {enrollingId === course.id
+                          ? "Enrolling…"
+                          : course.enrolled
+                            ? "Continue"
+                            : "Enroll Now"}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </Card>

@@ -1,8 +1,11 @@
+import { boundedJson } from "@/lib/security/web-boundary";
 import { NextRequest, NextResponse } from "next/server";
 import { SERVER_CONFIG } from "@/lib/config/server";
 import { API_ENDPOINTS } from "@/lib/config/shared";
 import { primaryRole, signRole } from "@/lib/security/session";
 import { isTrustedMutationOrigin } from "@/lib/security/request";
+import { attachRotatedCookies, refreshThroughBackend } from "@/lib/security/refresh-backend";
+import { canAutoRefreshGet, type RotatedSession } from "@/lib/security/refresh-coordination";
 import type { ApiResponse } from "@/types/api";
 import type { AuthResponse, BackendLoginData } from "@/types/auth";
 
@@ -18,6 +21,7 @@ async function backendFetch(path: string, init: RequestInit) {
     return await fetch(`${SERVER_CONFIG.backendApiUrl}${path}`, {
       ...init,
       signal: controller.signal,
+      redirect: "error",
       cache: "no-store",
     });
   } finally {
@@ -32,7 +36,7 @@ export async function POST(request: NextRequest) {
       { status: 403 },
     );
   }
-  const payload = await request.json().catch(() => null);
+  const payload = await boundedJson(request, 16 * 1024).catch(() => null) as Record<string, unknown> | null;
   if (
     !payload ||
     typeof payload.email !== "string" ||
@@ -48,7 +52,8 @@ export async function POST(request: NextRequest) {
     !email ||
     email.length > 254 ||
     payload.password.length < 8 ||
-    payload.password.length > 1024
+    new TextEncoder().encode(payload.password).length > 72 ||
+    (payload.rememberMe !== undefined && typeof payload.rememberMe !== "boolean")
   )
     return NextResponse.json(
       { success: false, message: "Invalid login request." },
@@ -79,26 +84,73 @@ export async function POST(request: NextRequest) {
   const body = (await upstream
     .json()
     .catch(() => null)) as ApiResponse<BackendLoginData> | null;
-  if (!upstream.ok || !body?.data?.accessToken) {
+  if (!upstream.ok) {
     return NextResponse.json(
       { success: false, message: body?.message ?? "Authentication failed." },
-      { status: upstream.status || 401 },
+      {
+        status: upstream.status,
+        headers: { "Cache-Control": "no-store" },
+      },
     );
   }
-  const role = primaryRole(body.data.roles ?? []);
+
+  const data = body?.data;
+  const validRoles = new Set([
+    "SUPER_ADMIN",
+    "ADMIN",
+    "STUDENT",
+    "TRAINER",
+    "RECRUITER",
+    "INSTITUTION",
+  ]);
+
+  if (
+    body?.success !== true ||
+    !data ||
+    typeof data.accessToken !== "string" ||
+    !data.accessToken.trim() || data.accessToken.length > 8192 ||
+    typeof data.refreshToken !== "string" ||
+    !data.refreshToken.trim() || data.refreshToken.length > 512 ||
+    typeof data.userId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.userId) ||
+    typeof data.fullName !== "string" ||
+    !data.fullName.trim() ||
+    typeof data.email !== "string" ||
+    !data.email.trim() ||
+    data.emailVerified !== true ||
+    !Array.isArray(data.roles) ||
+    data.roles.length === 0 ||
+    !data.roles.every(
+      (item) =>
+        typeof item === "string" &&
+        validRoles.has(item.trim().toUpperCase()),
+    )
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Authentication service returned an invalid session.",
+      },
+      {
+        status: 502,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
+  }
+  const role = primaryRole(data.roles);
   const session: AuthResponse = {
     user: {
-      id: body.data.userId,
-      fullName: body.data.fullName,
-      email: body.data.email,
+      id: data.userId,
+      fullName: data.fullName,
+      email: data.email,
       role,
-      roles: (body.data.roles ?? []).map((item) =>
+      roles: (data.roles ?? []).map((item) =>
         item.trim().toLowerCase(),
       ) as AuthResponse["user"]["roles"],
-      emailVerified: true,
+      emailVerified: data.emailVerified,
     },
   };
-  const response = NextResponse.json({ success: true, data: session });
+  const response = NextResponse.json({ success: true, data: session }, { headers: { "Cache-Control": "no-store" } });
   const cookie = {
     httpOnly: true,
     secure: SERVER_CONFIG.cookieSecure,
@@ -110,13 +162,13 @@ export async function POST(request: NextRequest) {
   };
   response.cookies.set(
     SERVER_CONFIG.sessionCookieName,
-    body.data.accessToken,
+    data.accessToken,
     cookie,
   );
-  if (body.data.refreshToken) {
+  if (data.refreshToken) {
     response.cookies.set(
       SERVER_CONFIG.refreshCookieName,
-      body.data.refreshToken,
+      data.refreshToken,
       cookie,
     );
   }
@@ -126,17 +178,72 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get(SERVER_CONFIG.sessionCookieName)?.value;
-  if (!token)
+  const refreshToken = request.cookies.get(SERVER_CONFIG.refreshCookieName)?.value;
+  if (!token && !refreshToken)
     return NextResponse.json(
       { success: false, message: "Unauthenticated." },
-      { status: 401 },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
     );
+
   try {
-    const upstream = await backendFetch(API_ENDPOINTS.currentUser, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    const fetchUser = (accessToken: string) =>
+      backendFetch(API_ENDPOINTS.currentUser, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/json",
+        },
+      });
+
+    let upstream = token ? await fetchUser(token) : undefined;
+    let rotated: RotatedSession | null = null;
+    if (
+      (!upstream || upstream.status === 401) &&
+      refreshToken &&
+      canAutoRefreshGet(request.headers.get("sec-fetch-site"))
+    ) {
+      rotated = await refreshThroughBackend(refreshToken);
+      if (rotated) upstream = await fetchUser(rotated.accessToken);
+    }
+    if (!upstream)
+      return NextResponse.json(
+        { success: false, message: "Unauthenticated." },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+
+    const body: unknown = await upstream.json().catch(() => null);
+    const response = NextResponse.json(body, {
+      status: upstream.status,
+      headers: { "Cache-Control": "no-store" },
     });
-    const body = await upstream.json().catch(() => null);
-    return NextResponse.json(body, { status: upstream.status });
+    if (rotated) attachRotatedCookies(response, rotated);
+
+    // Keep the signed role hint in sync with the authoritative user endpoint.
+    // This cookie never grants access on its own; the backend remains the gate.
+    if (upstream.ok && body && typeof body === "object") {
+      const payload = body as { data?: unknown; user?: unknown };
+      const user = payload.data ?? payload.user;
+      if (user && typeof user === "object") {
+        const record = user as { roles?: unknown; role?: unknown };
+        const roles = Array.isArray(record.roles)
+          ? record.roles.filter((item): item is string => typeof item === "string")
+          : typeof record.role === "string"
+            ? [record.role]
+            : [];
+        if (roles.length > 0) {
+          response.cookies.set(
+            SERVER_CONFIG.roleCookieName,
+            signRole(primaryRole(roles)),
+            {
+              httpOnly: true,
+              secure: SERVER_CONFIG.cookieSecure,
+              sameSite: "lax",
+              path: "/",
+            },
+          );
+        }
+      }
+    }
+    return response;
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "AbortError";
     return NextResponse.json(

@@ -1,13 +1,16 @@
+import { boundedBody, blockedProxyPath } from "@/lib/security/web-boundary";
 import { NextRequest, NextResponse } from "next/server";
-import { API_ENDPOINTS } from "@/lib/config/shared";
 import { SERVER_CONFIG } from "@/lib/config/server";
 import { isTrustedMutationOrigin } from "@/lib/security/request";
-import type { ApiResponse } from "@/types/api";
+import {
+  attachRotatedCookies,
+  refreshThroughBackend,
+} from "@/lib/security/refresh-backend";
+import { canAutoRefreshGet, type RotatedSession } from "@/lib/security/refresh-coordination";
 
 export const runtime = "nodejs";
 const ALLOWED_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 const MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024;
-type RefreshData = { accessToken: string; refreshToken?: string };
 
 async function timedFetch(input: string | URL, init: RequestInit) {
   const controller = new AbortController();
@@ -19,6 +22,7 @@ async function timedFetch(input: string | URL, init: RequestInit) {
     return await fetch(input, {
       ...init,
       signal: controller.signal,
+      redirect: "error",
       cache: "no-store",
     });
   } finally {
@@ -52,6 +56,32 @@ async function proxy(
     );
 
   const { path } = await context.params;
+
+  if (
+    !Array.isArray(path) ||
+    path.length === 0 ||
+    path.length > 32 ||
+    path.some(
+      (segment) =>
+        !segment ||
+        segment.length > 512 ||
+        segment === "." ||
+        segment === ".." ||
+        /[\/\\\u0000-\u001f\u007f]/.test(segment),
+    )
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Invalid API path.",
+      },
+      {
+        status: 400,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
+  }
+  if (blockedProxyPath(path)) return NextResponse.json({success:false,message:"Use the dedicated authentication route."},{status:404,headers:{"Cache-Control":"no-store"}});
   const accessToken = request.cookies.get(
     SERVER_CONFIG.sessionCookieName,
   )?.value;
@@ -68,7 +98,7 @@ async function proxy(
   try {
     requestBody = ["GET", "HEAD"].includes(request.method)
       ? undefined
-      : await request.arrayBuffer();
+      : (await boundedBody(request, MAX_REQUEST_BODY_BYTES)).buffer as ArrayBuffer;
   } catch {
     return NextResponse.json(
       { success: false, message: "Unable to read request body." },
@@ -83,7 +113,14 @@ async function proxy(
   const contentType = request.headers.get("content-type");
 
   const send = (token?: string) => {
-    const headers = new Headers({ Accept: "application/json" });
+    const requestedCsv =
+      request.method === "POST" &&
+      path.join("/") === "v1/recruiter/reports/export" &&
+      request.headers.get("accept")?.toLowerCase().includes("text/csv");
+
+    const headers = new Headers({
+      Accept: requestedCsv ? "text/csv" : "application/json",
+    });
     if (contentType) headers.set("Content-Type", contentType);
     if (token) headers.set("Authorization", `Bearer ${token}`);
     return timedFetch(destination, {
@@ -95,29 +132,16 @@ async function proxy(
 
   try {
     let upstream = await send(accessToken);
-    let rotated: RefreshData | undefined;
+    let rotated: RotatedSession | null = null;
 
-    // Spring Boot API required: POST /auth/refresh { refreshToken }.
-    // It must rotate/revoke refresh tokens and return a new access token.
-    if (upstream.status === 401 && refreshToken) {
-      const refreshResponse = await timedFetch(
-        `${SERVER_CONFIG.backendApiUrl}${API_ENDPOINTS.refreshSession}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({ refreshToken }),
-        },
-      );
-      const refreshBody = (await refreshResponse
-        .json()
-        .catch(() => null)) as ApiResponse<RefreshData> | null;
-      if (refreshResponse.ok && refreshBody?.data?.accessToken) {
-        rotated = refreshBody.data;
-        upstream = await send(rotated.accessToken);
-      }
+    // Concurrent 401s in this Node process share the same rotation promise.
+    if (
+      upstream.status === 401 &&
+      refreshToken &&
+      (request.method === "GET" && canAutoRefreshGet(request.headers.get("sec-fetch-site")))
+    ) {
+      rotated = await refreshThroughBackend(refreshToken);
+      if (rotated) upstream = await send(rotated.accessToken);
     }
 
     const responseHeaders = new Headers();
@@ -129,29 +153,13 @@ async function proxy(
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
+    // Authenticated proxy responses must not be stored by shared caches.
+    responseHeaders.set("Cache-Control", "no-store");
     const response = new NextResponse(upstream.body, {
       status: upstream.status,
       headers: responseHeaders,
     });
-    if (rotated) {
-      const cookie = {
-        httpOnly: true,
-        secure: SERVER_CONFIG.cookieSecure,
-        sameSite: "lax" as const,
-        path: "/",
-      };
-      response.cookies.set(
-        SERVER_CONFIG.sessionCookieName,
-        rotated.accessToken,
-        cookie,
-      );
-      if (rotated.refreshToken)
-        response.cookies.set(
-          SERVER_CONFIG.refreshCookieName,
-          rotated.refreshToken,
-          cookie,
-        );
-    }
+    if (rotated) attachRotatedCookies(response, rotated);
     return response;
   } catch (error) {
     const timedOut = error instanceof Error && error.name === "AbortError";

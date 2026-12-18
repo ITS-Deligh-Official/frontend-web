@@ -1,3 +1,4 @@
+import { OperationalMetrics } from "./OperationalRecords";
 import Link from "next/link";
 import { ArrowUpRight, DatabaseZap, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -23,12 +24,11 @@ export default function AdminOverview({
             {config.label} control center
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-white/72">
-            Your operational modules are ready for Spring Boot integration. Live
-            figures will appear only when authorized API responses are
-            available.
+            Authorized Campus operations and live backend metrics.
           </p>
         </div>
       </section>
+      <OperationalMetrics />
       <section aria-labelledby="workspace-modules">
         <div className="flex items-end justify-between gap-4">
           <div>

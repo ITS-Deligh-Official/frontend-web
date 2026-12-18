@@ -1,6 +1,11 @@
 import { Check } from "lucide-react";
 import { ROLES } from "@/data/roles";
 import type { SignupRole } from "@/types/auth";
+import { PUBLIC_SIGNUP_ROLES } from "@/lib/config/shared";
+
+function isPublicSignupRole(value: string): value is SignupRole {
+  return PUBLIC_SIGNUP_ROLES.some((role) => role === value);
+}
 import ErrorMessage from "@/components/common/ErrorMessage";
 
 export default function RoleSelector({
@@ -17,9 +22,10 @@ export default function RoleSelector({
       <legend className="mb-2 text-sm font-medium text-grey-70">
         Select Your Role
       </legend>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {ROLES.map(({ id, label, icon: Icon }) => {
-          const role = id as SignupRole;
+          if (!isPublicSignupRole(id)) return null;
+          const role = id;
           return (
             <label key={id} className="relative cursor-pointer">
               <input
@@ -41,6 +47,10 @@ export default function RoleSelector({
           );
         })}
       </div>
+      <p className="mt-3 text-xs leading-relaxed text-grey-60">
+        Institution accounts require authorized organization onboarding.
+        Contact your organization administrator or Deligh Campus support.
+      </p>
       <div id="role-error">
         <ErrorMessage message={error} />
       </div>

@@ -5,3 +5,6 @@ export default async function Page() {
     <TrainerAssessmentsView data={await trainerService.getAssessments()} />
   );
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

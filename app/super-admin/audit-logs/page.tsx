@@ -1,9 +1,8 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
+import CampusControlV2 from "@/components/super-admin/CampusControlV2";
+
 export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Audit logs"
-      description="Inspect immutable platform activity returned by the audit service."
-    />
-  );
+  return <CampusControlV2 section="audit-logs" />;
 }
+
+// Private dashboard SSR: render per request, never during the static build.
+export const dynamic = 'force-dynamic';

@@ -1,9 +1,3 @@
-import ModulePlaceholder from "@/components/dashboard/ModulePlaceholder";
-export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Appeal review"
-      description="Review assessment appeals with permissioned decisions and audit history."
-    />
-  );
-}
+import { OperationalRecords } from "@/components/dashboard/OperationalRecords";
+export const dynamic="force-dynamic";
+export default function Page(){return <OperationalRecords kind="appeals"/>;}

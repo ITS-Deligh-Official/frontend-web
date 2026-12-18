@@ -9,7 +9,7 @@ function getTrustedOrigin(request: NextRequest): string {
     return configuredOrigin.replace(/\/$/, "");
   }
 
-  return request.nextUrl.origin;
+  return process.env.NODE_ENV === "production" ? "" : request.nextUrl.origin;
 }
 
 /** Reject cross-site browser mutations before they reach the authenticated BFF. */
@@ -18,6 +18,7 @@ export function isTrustedMutationOrigin(request: NextRequest): boolean {
 
   const trustedOrigin = getTrustedOrigin(request);
 
+  if (!trustedOrigin) return false;
   const origin = request.headers.get("origin");
 
   if (origin) {
