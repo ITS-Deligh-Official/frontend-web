@@ -124,36 +124,17 @@ export const DASHBOARD_CONFIG: Readonly<
         icon: LayoutGrid,
         permission: "dashboard:read",
       },
-      {
-        label: "User management",
-        href: "/admin/users",
-        icon: Users,
-        permission: "user:manage",
-      },
-      {
-        label: "Course management",
-        href: "/admin/courses",
-        icon: BookOpen,
-        permission: "course:manage",
-      },
-      {
-        label: "Batch monitoring",
-        href: "/admin/batches",
-        icon: Layers3,
-        permission: "batch:read",
-      },
+
+
+
+      { label: "Institution approvals", href: "/admin/institutions", icon: Building2, permission: "governance:institution:review" },
       {
         label: "Course approval",
         href: "/admin/course-approvals",
         icon: BadgeCheck,
         permission: "course:approve",
       },
-      {
-        label: "Assessment monitoring",
-        href: "/admin/assessments",
-        icon: FileCheck2,
-        permission: "assessment:read",
-      },
+
       {
         label: "Appeal review",
         href: "/admin/appeals",
@@ -166,24 +147,9 @@ export const DASHBOARD_CONFIG: Readonly<
         icon: ChartNoAxesCombined,
         permission: "report:read",
       },
-      {
-        label: "Finance management",
-        href: "/admin/finance",
-        icon: WalletCards,
-        permission: "finance:manage",
-      },
-      {
-        label: "Content management",
-        href: "/admin/content",
-        icon: LibraryBig,
-        permission: "content:manage",
-      },
-      {
-        label: "System settings",
-        href: "/admin/settings",
-        icon: Settings,
-        permission: "settings:manage",
-      },
+
+
+
     ],
   },
   student: {
@@ -192,11 +158,19 @@ export const DASHBOARD_CONFIG: Readonly<
     profileHref: "/student/profile",
     notificationsHref: "/student/notifications",
     nav: [
-      { label: "Home", href: "/student", icon: Home },
-      { label: "Dashboard", href: "/student/dashboard", icon: LayoutGrid },
-      { label: "Learning", href: "/student/learning", icon: BookOpen },
-      { label: "Assessment", href: "/student/assessment", icon: ClipboardList },
-      { label: "Career", href: "/student/career", icon: Briefcase },
+
+      { label: "Dashboard", href: "/student/dashboard", icon: LayoutGrid, permission: "dashboard:read" },
+      { label: "Learning", href: "/student/learning", icon: BookOpen, permission: "student:course:read" },
+      { label: "Campus Batches", href: "/student/batches", icon: CalendarDays, permission: "student:enrollment:read" },
+      { label: "Institutions", href: "/student/institutions", icon: Building2, permission: "student:institution:membership" },
+      { label: "Assessment", href: "/student/assessment", icon: ClipboardList, permission: "assessment:read" },
+      { label: "Career", href: "/student/career", icon: Briefcase, permission: "student:career:read" },
+      {
+        label: "Recruitment Privacy",
+        href: "/student/recruitment-privacy",
+        icon: ShieldCheck,
+        permission: "student:profile:manage",
+      },
     ],
   },
   trainer: {
@@ -209,37 +183,37 @@ export const DASHBOARD_CONFIG: Readonly<
         label: "Dashboard",
         href: "/trainer/dashboard",
         icon: LayoutGrid,
-        permission: "trainer:dashboard:read",
+        permission: "dashboard:read",
       },
       {
         label: "My Batches",
         href: "/trainer/batches",
         icon: UsersRound,
-        permission: "trainer:batch:manage",
+        permission: "batch:read",
       },
       {
         label: "Courses",
         href: "/trainer/courses",
         icon: BookOpen,
-        permission: "trainer:course:manage",
+        permission: "trainer:course:read",
       },
       {
         label: "Live Classes",
         href: "/trainer/live-classes",
         icon: CalendarDays,
-        permission: "trainer:session:manage",
+        permission: "trainer:session:read",
       },
       {
         label: "Student",
         href: "/trainer/students",
         icon: UsersRound,
-        permission: "trainer:learner:read",
+        permission: "trainer:student:read",
       },
       {
         label: "Assessment",
         href: "/trainer/assessments",
         icon: ClipboardCheck,
-        permission: "trainer:assessment:manage",
+        permission: "assessment:read",
       },
       {
         label: "Reports",
@@ -255,8 +229,9 @@ export const DASHBOARD_CONFIG: Readonly<
     profileHref: "/institution/profile",
     notificationsHref: "/institution/notifications",
     nav: [
-      { label: "Home", href: "/institution", icon: Home },
-      { label: "Dashboard", href: "/institution/dashboard", icon: LayoutGrid },
+
+      { label: "Dashboard", href: "/institution/dashboard", icon: LayoutGrid, permission: "institution:roster:read" },
+
     ],
   },
   recruiter: {
@@ -265,8 +240,43 @@ export const DASHBOARD_CONFIG: Readonly<
     profileHref: "/recruiter/profile",
     notificationsHref: "/recruiter/notifications",
     nav: [
-      { label: "Home", href: "/recruiter", icon: Home },
-      { label: "Dashboard", href: "/recruiter/dashboard", icon: LayoutGrid },
+
+      {
+        label: "Dashboard",
+        href: "/recruiter/dashboard",
+        icon: LayoutGrid,
+        permission: "dashboard:read",
+      },
+      {
+        label: "Talent Directory",
+        href: "/recruiter/talent",
+        icon: UsersRound,
+        permission: "recruiter:talent:read",
+      },
+      {
+        label: "Shortlisted Candidates",
+        href: "/recruiter/shortlists",
+        icon: ClipboardList,
+        permission: "recruiter:shortlist:read",
+      },
+      {
+        label: "Job Management",
+        href: "/recruiter/jobs",
+        icon: Briefcase,
+        permission: "recruiter:job:read",
+      },
+      {
+        label: "Recruitment Pipeline",
+        href: "/recruiter/pipeline",
+        icon: Layers3,
+        permission: "recruiter:pipeline:read",
+      },
+      {
+        label: "Reports & Analytics",
+        href: "/recruiter/reports",
+        icon: ChartNoAxesCombined,
+        permission: "recruiter:report:read",
+      },
     ],
   },
 });

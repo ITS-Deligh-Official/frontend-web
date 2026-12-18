@@ -8,7 +8,47 @@ import { useAuthStore } from "@/store/authStore";
 import type { LoginPayload, AuthResponse } from "@/types/auth";
 
 function safeRedirect(value: string | null, fallback: string): string {
-  return value?.startsWith("/") && !value.startsWith("//") ? value : fallback;
+  if (
+    !value ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    /[\\\u0000-\u001f\u007f]/.test(value) ||
+    /%2f|%5c|%25|%0[0-9a-f]|%1[0-9a-f]|%7f/i.test(value)
+  ) {
+    return fallback;
+  }
+
+  try {
+    const origin = window.location.origin;
+    const destination = new URL(value, origin);
+
+    if (destination.origin !== origin) return fallback;
+
+    const path = destination.pathname;
+
+    if (
+      !path.startsWith("/") ||
+      path.startsWith("//") ||
+      /[\\\u0000-\u001f\u007f]/.test(path)
+    ) {
+      return fallback;
+    }
+
+    if (
+      path === "/api" ||
+      path.startsWith("/api/") ||
+      path === "/login" ||
+      path === "/signup" ||
+      path === "/forgot-password" ||
+      path === "/reset-password"
+    ) {
+      return fallback;
+    }
+
+    return destination.pathname + destination.search + destination.hash;
+  } catch {
+    return fallback;
+  }
 }
 function messageFrom(error: unknown): string {
   if (axiosLike(error)?.message) return axiosLike(error)!.message!;

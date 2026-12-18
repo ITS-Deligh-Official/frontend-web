@@ -7,7 +7,7 @@ export type Role =
   | "institution"
   | "user";
 export type SystemRole = Role;
-export type SignupRole = "student" | "trainer" | "recruiter" | "institution";
+export type SignupRole = "student" | "trainer" | "recruiter";
 export interface LoginPayload {
   email: string;
   password: string;
@@ -29,12 +29,13 @@ export interface ResetPasswordPayload {
 }
 export interface BackendLoginData {
   accessToken: string;
-  refreshToken?: string;
+  refreshToken: string;
   tokenType?: string;
   userId: string;
   fullName: string;
   email: string;
   roles: string[];
+  emailVerified: boolean;
 }
 export interface AuthUser {
   id: string;

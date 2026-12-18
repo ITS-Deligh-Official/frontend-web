@@ -59,6 +59,7 @@ export interface Course {
   duration: string; // "3 months"
   certificateEta: string; // "3 months"
   enrolled: boolean;
+  hasGovernedBatch?: boolean;
 }
 
 export type AssessmentStatus = "upcoming" | "in_progress" | "completed";

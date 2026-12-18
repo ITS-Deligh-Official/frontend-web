@@ -4,7 +4,6 @@ export const PUBLIC_SIGNUP_ROLES = [
   "student",
   "trainer",
   "recruiter",
-  "institution",
 ] as const;
 
 export const FRONTEND_API_ENDPOINTS = Object.freeze({
@@ -71,7 +70,7 @@ export const PROTECTED_ROLE_PREFIXES: Readonly<
 export function getRoleHome(role?: string): string {
   const normalized = role?.trim().toLowerCase() as SystemRole | undefined;
 
-  return normalized && normalized in ROLE_HOME
+  return normalized && Object.prototype.hasOwnProperty.call(ROLE_HOME, normalized)
     ? ROLE_HOME[normalized]
     : ROUTES.home;
 }
@@ -79,15 +78,15 @@ export function getRoleHome(role?: string): string {
 export const API_ENDPOINTS = Object.freeze({
   // Authentication
   login: "/v1/auth/login",
-  refreshSession: "/auth/refresh",
-  revokeSession: "/auth/logout",
+  refreshSession: "/v1/auth/refresh",
+  revokeSession: "/v1/auth/logout",
   signup: "/v1/auth/register",
-  forgotPassword: "/auth/forgot-password",
-  resetPassword: "/auth/reset-password",
+  forgotPassword: "/v1/auth/forgot-password",
+  resetPassword: "/v1/auth/reset-password",
   verifyEmail: "/v1/auth/verify-email",
   resendVerification: "/v1/auth/resend-verification",
   completeProfile: "/v1/users/me/complete-profile",
-  currentUser: "/users/me",
+  currentUser: "/v1/users/me",
 
   // Admin APIs
   adminDashboard: "/v1/admin/dashboard",

@@ -10,6 +10,7 @@ import {
 } from "@/lib/validators";
 import { useSignup } from "@/hooks/useSignup";
 import type { SignupRole } from "@/types/auth";
+import { PUBLIC_SIGNUP_ROLES } from "@/lib/config/shared";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -49,13 +50,20 @@ function validate(values: Fields): FieldErrors {
   if (!EMAIL_REGEX.test(email)) errors.email = "Enter a valid email address.";
   if (!MOBILE_REGEX.test(values.mobile))
     errors.mobile = "Enter a valid 10-digit mobile number.";
-  if (!isPasswordValid(values.password))
+  if (new TextEncoder().encode(values.password).length > 72) {
+    errors.password = "Password must not exceed 72 UTF-8 bytes.";
+  } else if (!isPasswordValid(values.password))
     errors.password = "Password must meet every requirement below.";
   if (!values.confirmPassword)
     errors.confirmPassword = "Please confirm your password.";
   else if (values.password !== values.confirmPassword)
     errors.confirmPassword = "Passwords do not match.";
-  if (!values.role) errors.role = "Please select a role.";
+  if (
+    !values.role ||
+    !PUBLIC_SIGNUP_ROLES.some((role) => role === values.role)
+  ) {
+    errors.role = "Please select an available signup role.";
+  }
   if (!values.agreeToTerms)
     errors.agreeToTerms =
       "You must agree to the Terms of Use and Privacy Policy.";
