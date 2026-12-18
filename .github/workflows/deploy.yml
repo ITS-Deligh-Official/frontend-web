@@ -2,7 +2,7 @@ name: M2 release build (no deployment)
 'on':
   push:
     branches:
-    - release/m2-oci-*
+    - release-m2-oci-*
     - main
   pull_request:
     branches:
