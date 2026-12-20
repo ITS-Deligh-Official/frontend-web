@@ -1,0 +1,70 @@
+name: M2 functional ARM64 candidate publish (no deployment)
+on:
+  push:
+    branches: [deployment/m2-functional-arm64-20261220]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  packages: write
+concurrency:
+  group: m2-functional-arm64-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/deployment/m2-functional-arm64-20261220'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - name: Verify exact qualified artifact and extract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          mkdir image
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17359791943" > artifact.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50610732732" > run.json
+          python3 - <<'PY'
+          import json
+          a=json.load(open("artifact.json"))
+          r=json.load(open("run.json"))
+          assert a["id"]==17359791943 and a["name"]=="frontend-pilot-build" and not a["expired"]
+          assert a["digest"]=="sha256:516076186b0f5ec99270cb7d9a66331092d72abcbe7d9c178267c91b7aca3728"
+          assert a["workflow_run"]["id"]==50610732732
+          assert a["workflow_run"]["head_sha"]=="f5235a857142356a6232470c11396ccbcd9b12a5"
+          assert r["head_sha"]=="f5235a857142356a6232470c11396ccbcd9b12a5" and r["conclusion"]=="success" and r["status"]=="completed"
+          PY
+          curl --retry 3 --fail --silent --show-error --location -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17359791943/zip" -o artifact.zip
+          echo '516076186b0f5ec99270cb7d9a66331092d72abcbe7d9c178267c91b7aca3728  artifact.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import zipfile, shutil
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile("artifact.zip") as z:
+              files=[i for i in z.infolist() if not i.is_dir()]
+              assert len(files)==1 and PurePosixPath(files[0].filename).name=="frontend-build.tar.gz"
+              with z.open(files[0]) as inp, open("image/frontend-build.tar.gz","wb") as out:
+                  shutil.copyfileobj(inp,out)
+          PY
+          sha256sum image/frontend-build.tar.gz | tee -a "$GITHUB_STEP_SUMMARY"
+          cat > image/Dockerfile <<'EOF'
+          FROM node:22-bookworm-slim
+          WORKDIR /app
+          COPY frontend-build.tar.gz /tmp/frontend-build.tar.gz
+          RUN tar -xzf /tmp/frontend-build.tar.gz -C /app && rm /tmp/frontend-build.tar.gz && npm ci --no-audit --no-fund && node -e 'require("next"); require("sharp")' && chown -R node:node /app
+          USER node
+          ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 NEXT_TELEMETRY_DISABLED=1
+          EXPOSE 3000
+          CMD ["node","node_modules/next/dist/bin/next","start","-H","0.0.0.0","-p","3000"]
+          EOF
+      - name: Package and publish candidate (no application rebuild)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:m2-functional-20261220-${GITHUB_RUN_ID}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          docker build --platform linux/arm64 --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=f5235a857142356a6232470c11396ccbcd9b12a5" -t "$image" image
+          test "$(docker image inspect -f '{{.Architecture}}' "$image")" = arm64
+          docker push "$image"
+          docker image inspect -f '{{index .RepoDigests 0}}' "$image" | tee -a "$GITHUB_STEP_SUMMARY"
