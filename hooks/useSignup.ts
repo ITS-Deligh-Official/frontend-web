@@ -18,7 +18,7 @@ export function useSignup() {
       );
     } catch (error) {
       toast.error(
-        "We couldn't create your account. Please check your details and try again.",
+        error instanceof Error ? error.message : "We couldn't create your account. Please try again.",
       );
       throw error;
     } finally {

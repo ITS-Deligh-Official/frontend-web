@@ -16,6 +16,8 @@ export const studentAssessmentService = {
     post<{ attemptId: string }>(
       API_ENDPOINTS.studentAssessmentStart(assessmentId),
     ),
+  submitAnswers: (assessmentId:string,attemptId:string,answers:Record<number,string>) =>
+    post<{submitted:boolean}>(API_ENDPOINTS.studentAssessmentSubmit(assessmentId), {attemptId,answers}),
   submitWork: async (
     assessmentId: string,
     file: File,

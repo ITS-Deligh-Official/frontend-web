@@ -13,7 +13,7 @@ export default async function Page() {
             Manage assigned cohorts and learner delivery.
           </p>
         </div>
-        <Button asChild><Link href="/trainer/governance">Request Batch</Link></Button>
+        <Button asChild><Link href="/trainer/governance">Teaching eligibility & batch requests</Link></Button>
       </div>
       {data.items.length ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

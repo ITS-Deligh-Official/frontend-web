@@ -56,11 +56,11 @@ export default function AssessmentList({
       <div className="mt-5 space-y-3">
         {visible.length === 0 && (
           <p className="py-8 text-center text-sm text-grey-50">
-            No assessments in this category yet.
+            No assigned assessments in this category. Your trainer must publish an assessment for your enrolled batch.
           </p>
         )}
         {visible.map((a) => {
-          const badge = STATUS_BADGE[a.status];
+          const badge = STATUS_BADGE[a.status] ?? {label:String(a.status),variant:"default" as const};
           return (
             <div
               key={a.id}
@@ -92,7 +92,7 @@ export default function AssessmentList({
               <div className="flex items-center gap-3 sm:flex-col sm:items-end">
                 <Badge variant={badge.variant}>{badge.label}</Badge>
                 <Link href={`/student/assessment/${a.id}`}>
-                  <Button size="sm">Continue</Button>
+                  <Button size="sm">View assessment</Button>
                 </Link>
               </div>
             </div>

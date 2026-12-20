@@ -27,17 +27,28 @@ export const authService = {
     return data.data;
   },
   async signup(payload: SignupPayload): Promise<{ message?: string }> {
-    const { data } = await axios.post<ApiResponse<{ message?: string }>>(
-      FRONTEND_API_ENDPOINTS.register,
-      payload,
-      {
-        withCredentials: true,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
-    if (!data.success)
-      throw new Error(data.message ?? "Unable to create account.");
-    return data.data ?? { message: data.message };
+    try {
+      const { data } = await axios.post<ApiResponse<{ message?: string }>>(
+        FRONTEND_API_ENDPOINTS.register,
+        payload,
+        {
+          withCredentials: true,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+      if (!data.success)
+        throw new Error(data.message ?? "Unable to create account.");
+      return data.data ?? { message: data.message };
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const code=error.response?.status;
+        if(code===503) throw new Error("Email delivery is temporarily unavailable. Please try again later.");
+        if(code===504||code===502) throw new Error("Registration service is temporarily unavailable.");
+        if(code===400||code===409||code===422) throw new Error("Registration details could not be accepted. Check your email and fields, or try signing in.");
+        if(code===403) throw new Error("Registration request was rejected. Reload the page and retry.");
+      }
+      throw error;
+    }
   },
   forgotPassword: (payload: ForgotPasswordPayload) =>
     post<{ message: string }>(API_ENDPOINTS.forgotPassword, payload),

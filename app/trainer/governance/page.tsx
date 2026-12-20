@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { governanceService, type TrainerApplication, type BatchRequest } from "@/services/governance.service";
-import { trainerService } from "@/services/trainer/trainer.service";
 
-type CourseOption = { id: string; title: string; status: string };
+type CourseOption = { id: string; title: string; subjectCode: string; level: number };
 const inputClass = "w-full rounded-lg border border-grey-20 bg-white px-3 py-2 text-sm outline-none focus:border-secondary";
 const btnClass = "rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
 
@@ -39,12 +38,10 @@ export default function TrainerGovernancePage() {
   const reload = useCallback(async () => {
     try {
       const [a, b, c] = await Promise.all([
-        governanceService.trainerApplications(), governanceService.batchRequests(), trainerService.listCourses(),
+        governanceService.trainerApplications(), governanceService.batchRequests(), governanceService.eligibleCourses(),
       ]);
       setApplications(a); setRequests(b);
-      setCourses(c.items.filter((course) => String(course.status) === "published").map((course) => ({
-        id: course.id, title: course.title, status: course.status,
-      })));
+      setCourses(c); setCourseId(prev=>c.some(course=>course.id===prev)?prev:"");
     } catch (e) { setError(apiMessage(e)); }
     finally { setLoading(false); }
   }, []);
@@ -90,23 +87,25 @@ export default function TrainerGovernancePage() {
       <section className="rounded-xl border border-grey-20 bg-white p-6">
         <h2 className="text-xl font-bold">Request an approved batch allocation</h2>
         <p className="mt-1 text-sm text-grey-60">Only a published, Admin-approved course and currently eligible subject/level can be requested. Seat allocation is never controlled by the trainer.</p>
-        <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void action(() => governanceService.submitBatchRequest({
-          courseId, subjectCode: subjectCode.trim().toUpperCase(), level, title: batchTitle,
+        {!loading && courses.length>0 && <form className="mt-4 grid gap-4 md:grid-cols-2" onSubmit={(event) => { event.preventDefault();
+          const course=courses.find(c=>c.id===courseId); if(!course)return;
+          void action(() => governanceService.submitBatchRequest({
+          courseId, subjectCode: course.subjectCode, level:course.level, title: batchTitle,
           note: batchNote, startDate: batchStart, endDate: batchEnd,
         }), "Batch request submitted. Admin will decide the audience and capacity."); }}>
-          <label className="text-sm font-semibold md:col-span-2">Published course<select required className={`${inputClass} mt-1`} value={courseId} onChange={(e) => setCourseId(e.target.value)}><option value="">Choose an approved course</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
+          <label className="text-sm font-semibold md:col-span-2">Published course<select required className={`${inputClass} mt-1`} value={courseId} onChange={(e) => setCourseId(e.target.value)}><option value="">Choose an approved course</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.title} · {c.subjectCode} · Level {c.level}</option>)}</select></label>
           <label className="text-sm font-semibold">Batch title<input className={`${inputClass} mt-1`} required minLength={5} maxLength={180} value={batchTitle} onChange={(e) => setBatchTitle(e.target.value)} /></label>
           <label className="text-sm font-semibold">Proposed start date<input type="date" required className={`${inputClass} mt-1`} value={batchStart} onChange={(e) => setBatchStart(e.target.value)} /></label>
           <label className="text-sm font-semibold">Proposed end date<input type="date" required className={`${inputClass} mt-1`} value={batchEnd} onChange={(e) => setBatchEnd(e.target.value)} /></label>
           <label className="text-sm font-semibold">Request note<textarea className={`${inputClass} mt-1`} maxLength={2000} value={batchNote} onChange={(e) => setBatchNote(e.target.value)} /></label>
-          <div className="md:col-span-2"><button className={btnClass} disabled={busy || courses.length === 0} type="submit">{busy ? "Submitting…" : "Request batch"}</button></div>
-        </form>
-        {courses.length === 0 && !loading && <p className="mt-2 text-sm text-grey-60">No published trainer course was found. Create a course and obtain Admin course approval first.</p>}
+          <div className="md:col-span-2"><button className={btnClass} disabled={busy || !courseId} type="submit">{busy ? "Submitting…" : "Request batch"}</button></div>
+        </form>}
+        {courses.length === 0 && !loading && <p className="mt-2 text-sm text-grey-60">Batch requests become available after approved teaching eligibility and Admin-approved course scope.</p>}
         <div className="mt-6 space-y-3">
           {requests.length ? requests.map((r) => <div key={r.id} className="rounded-lg border border-grey-20 p-3 text-sm">
             <p><strong>{r.title}</strong> — {r.status}</p>
             <p className="mt-1 text-grey-60">{r.subjectCode} · Level {r.level} {r.audience ? `· ${r.audience}` : ""}</p>
-            {r.status === "CREATION_OPEN" && <button disabled={busy} className={`${btnClass} mt-2`} onClick={() => void action(() => governanceService.fulfillBatch(r.id), "Approved draft batch created. Admin publication is still required.")}>Create allocated draft batch</button>}
+            {r.canFulfill === true && <button disabled={busy} className={`${btnClass} mt-2`} onClick={() => void action(() => governanceService.fulfillBatch(r.id), "Approved draft batch created. Admin publication is still required.")}>Create allocated draft batch</button>}
             {r.fulfilledBatchId && <p className="mt-1 text-grey-60">Draft batch: {r.fulfilledBatchId}</p>}
           </div>) : <p className="text-sm text-grey-60">No batch requests yet.</p>}
         </div>

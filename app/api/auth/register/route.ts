@@ -90,6 +90,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (upstream.status === 503) return NextResponse.json(
+      {success:false,message:"Email delivery is temporarily unavailable. Please try again later."},
+      {status:503,headers:{"Cache-Control":"no-store"}},
+    );
     if (upstream.ok && body.success !== true) {
       return NextResponse.json(
         { success: false, message: "Registration failed." },

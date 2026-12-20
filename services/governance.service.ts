@@ -26,6 +26,7 @@ export type BatchRequest = {
   endDate?: string;
   totalSeats?: number;
   creationClosesAt?: string;
+  canFulfill?: boolean;
   fulfilledBatchId?: string;
 };
 export type GovernedDraft = { id: string; name: string; trainerName: string; audience: string; capacity: number };
@@ -39,6 +40,7 @@ export const governanceService = {
     subjectCode: string; level: number; qualificationSummary: string;
     demoVideoUrls: string[]; documentUrls: string[];
   }) => post<TrainerApplication>(`${tr}/applications`, payload),
+  eligibleCourses: () => get<{id:string;title:string;subjectCode:string;level:number}[]>(`${tr}/eligible-courses`),
   batchRequests: () => get<BatchRequest[]>(`${tr}/batch-requests`),
   submitBatchRequest: (payload: {
     courseId: string; subjectCode: string; level: number; title: string;

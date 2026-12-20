@@ -80,6 +80,8 @@ export interface SkillCoverage {
 }
 
 export interface AssessmentDetail extends Assessment {
+  questions?: {number:number;prompt:string}[];
+  canAttempt?: boolean;
   sections: { label: string; description: string; questionCount: number }[];
   tips: { title: string; description: string }[];
   timeRemainingMinutes: number;

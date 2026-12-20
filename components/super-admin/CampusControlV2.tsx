@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import AdminInvitations from "./AdminInvitations";
 import InstitutionRepresentatives from "./InstitutionRepresentatives";
 import RolePermissionEditor from "./RolePermissionEditor";
 import { EDITABLE_ROLE_PERMISSIONS } from "@/lib/config/editable-role-permissions";
@@ -16,7 +17,7 @@ const SECTIONS = {
   overview: { label: "Platform overview", description: "Live operational totals from the Deligh Campus database." },
   organizations: { label: "Organizations", description: "Manage organization identity and active/suspended state." },
   roles: { label: "Roles & permissions", description: "Inspect live role policies and backend permission assignments." },
-  admins: { label: "Manage admins", description: "Grant or revoke Admin access on existing verified accounts." },
+  admins: { label: "Manage admins", description: "Invite new administrators and manage verified Admin access." },
   subscriptions: { label: "Subscriptions", description: "Review existing subscription records. Billing changes require separate approval controls." },
   analytics: { label: "Platform analytics", description: "Actual counts by role and lifecycle status. No sample data." },
   system: { label: "System diagnostics", description: "Non-sensitive database migration and control-plane health." },
@@ -294,7 +295,7 @@ export default function CampusControlV2({ section }: { section: CampusControlSec
             />
           )}
         </div>}
-{section === "admins" && <div className="space-y-5"><Panel><h2 className="mb-1 text-lg font-semibold">Manage existing verified users</h2><p className="mb-4 text-sm text-slate-600">This grants/revokes ADMIN only, never SUPER_ADMIN. No unverified account creation and no hardcoded credentials.</p>
+{section === "admins" && <div className="space-y-5"><AdminInvitations/><Panel><h2 className="mb-1 text-lg font-semibold">Manage existing verified users</h2><p className="mb-4 text-sm text-slate-600">This grants/revokes ADMIN only, never SUPER_ADMIN. No unverified account creation and no hardcoded credentials.</p>
           <div className="grid gap-4 md:grid-cols-2"><Field label="Existing verified account email" type="email" value={adminEmail} setValue={setAdminEmail}/><Field label="Audit reason (min 12 characters)" value={adminReason} setValue={setAdminReason} maxLength={300}/></div>
           <div className="mt-4 flex flex-wrap gap-2"><Action disabled={working} onClick={()=>changeAdmin(true)}>Grant Admin</Action><Action secondary disabled={working} onClick={()=>changeAdmin(false)}>Revoke Admin</Action></div>
         </Panel><Panel><ListHeader total={filtered.length} query={query} setQuery={setQuery}/><Table rows={filtered} columns={[{key:"fullName",title:"Name"},{key:"email",title:"Email"},{key:"roles",title:"Current roles"},{key:"active",title:"Active",render:r=><StateTag value={r.active}/>},{key:"emailVerified",title:"Email verified",render:r=><StateTag value={r.emailVerified}/>}]} /></Panel></div>}

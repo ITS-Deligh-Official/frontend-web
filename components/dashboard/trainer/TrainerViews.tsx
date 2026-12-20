@@ -95,13 +95,13 @@ function MetricCards({ items }: { items: TrainerMetric[] }) {
 }
 const quickActions = [
   {
-    label: "Create Classes",
-    href: "/trainer/live-classes",
+    label: "Teaching Eligibility",
+    href: "/trainer/governance",
     icon: CalendarDays,
   },
-  { label: "Start Live Class", href: "/trainer/live-classes", icon: Radio },
+  { label: "Live Classes", href: "/trainer/live-classes", icon: Radio },
   {
-    label: "Create Assessment",
+    label: "Assessments",
     href: "/trainer/assessments",
     icon: ClipboardCheck,
   },
@@ -213,7 +213,7 @@ export function TrainerCoursesView({ items }: { items: TrainerCourse[] }) {
       <PageHead
         title="My Courses"
         description="Manage and organize your training programs."
-        action={<Button>Create New Course</Button>}
+
       />
       <div className="grid gap-4 md:grid-cols-3">
         {[
@@ -269,7 +269,7 @@ export function TrainerLiveClassesView({
       <PageHead
         title="Live Classes"
         description="Manage and monitor ongoing and upcoming live sessions."
-        action={<Button>Create Live Class</Button>}
+
       />
       {data.currentClass ? (
         <Card className="border-l-4 border-l-secondary p-6">
@@ -379,7 +379,7 @@ export function TrainerAssessmentsView({
       <PageHead
         title="Assessments"
         description="Control center for evaluations, grading, and student feedback."
-        action={<Button>Create Assessment</Button>}
+
       />
       <MetricCards items={data.metrics} />
       {data.assessments.length ? (
