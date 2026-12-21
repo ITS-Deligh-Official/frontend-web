@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
     SERVER_CONFIG.refreshCookieName,
   )?.value;
   if (!sessionCookie || !refreshCookie) {
+    console.warn("CAMPUS_GOOGLE_HANDOFF COOKIES_MISSING");
     return redirect("/login?error=oauth_failed");
   }
 
@@ -47,13 +48,17 @@ export async function GET(request: NextRequest) {
     );
 
     if (!backendResponse.ok) {
+      console.warn("CAMPUS_GOOGLE_HANDOFF CURRENT_USER_REJECTED");
       return redirect("/login?error=oauth_failed");
     }
 
     const body = await backendResponse.json();
 
     const user = body?.data;
-    if (body?.success !== true || user?.emailVerified !== true) return redirect("/login?error=oauth_failed");
+    if (body?.success !== true || user?.emailVerified !== true) {
+      console.warn("CAMPUS_GOOGLE_HANDOFF USER_INVALID");
+      return redirect("/login?error=oauth_failed");
+    }
 
     const roles: string[] = Array.isArray(user?.roles)
       ? user.roles
@@ -78,6 +83,7 @@ export async function GET(request: NextRequest) {
           knownRoles.has(item.trim().toUpperCase()),
       )
     ) {
+      console.warn("CAMPUS_GOOGLE_HANDOFF ROLE_INVALID");
       return redirect("/login?error=oauth_failed");
     }
 
@@ -97,8 +103,10 @@ export async function GET(request: NextRequest) {
       },
     );
 
+    console.info("CAMPUS_GOOGLE_HANDOFF ROLE_COOKIE_ISSUED");
     return response;
   } catch {
+    console.warn("CAMPUS_GOOGLE_HANDOFF REQUEST_FAILED");
     return redirect("/login?error=oauth_failed");
   } finally {
     clearTimeout(timeout);

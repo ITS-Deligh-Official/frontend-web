@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -224,7 +225,12 @@ export default function DashboardShell({
               </button>
             </section>
           ) : mayRender ? (
-            children
+            <>
+              {personalProfile && (role === "student" || role === "trainer" || role === "recruiter") && (
+                <Link className="mb-4 inline-block text-sm font-medium text-secondary underline" href="/account-security/google">Google account security</Link>
+              )}
+              {children}
+            </>
           ) : (
             <p role="alert" className="text-sm text-grey-60">
               Workspace access could not be established.

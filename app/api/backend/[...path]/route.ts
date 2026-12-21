@@ -81,7 +81,8 @@ async function proxy(
       },
     );
   }
-  if (blockedProxyPath(path)) return NextResponse.json({success:false,message:"Use the dedicated authentication route."},{status:404,headers:{"Cache-Control":"no-store"}});
+  const inviteAccept = request.method === "POST" && path.join("/") === "v1/auth/admin-invitations/accept";
+  if (!inviteAccept && blockedProxyPath(path)) return NextResponse.json({success:false,message:"Use the dedicated authentication route."},{status:404,headers:{"Cache-Control":"no-store"}});
   const accessToken = request.cookies.get(
     SERVER_CONFIG.sessionCookieName,
   )?.value;
@@ -131,12 +132,12 @@ async function proxy(
   };
 
   try {
-    let upstream = await send(accessToken);
+    let upstream = await send(inviteAccept ? undefined : accessToken);
     let rotated: RotatedSession | null = null;
 
     // Concurrent 401s in this Node process share the same rotation promise.
     if (
-      upstream.status === 401 &&
+      !inviteAccept && upstream.status === 401 &&
       refreshToken &&
       (request.method === "GET" && canAutoRefreshGet(request.headers.get("sec-fetch-site")))
     ) {

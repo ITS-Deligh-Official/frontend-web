@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, LogIn } from "lucide-react";
@@ -25,6 +26,7 @@ import AuthFooter from "./AuthFooter";
 
 export default function LoginForm() {
   const { login, isSubmitting } = useLogin();
+  const oauthError = useSearchParams().get("error");
 
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -144,7 +146,11 @@ export default function LoginForm() {
           onCheckedChange={(value) => setValue("rememberMe", value)}
         />
 
-        <ErrorMessage message={submitError ?? undefined} />
+        <ErrorMessage message={submitError ?? (
+          oauthError === "oauth_failed" || oauthError === "oauth_invalid_user"
+            ? "Google sign-in could not be completed. If you already have a Campus account, use your original sign-in method; existing accounts require secure Google linking."
+            : undefined
+        )} />
 
         <Button type="submit" disabled={isSubmitting} className="w-full">
           <LogIn className="h-4 w-4" />

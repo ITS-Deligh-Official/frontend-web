@@ -11,7 +11,6 @@ import {
   Activity,
   Trophy,
   Star,
-  ArrowRight,
 } from "lucide-react";
 
 const ICONS = {
@@ -50,21 +49,21 @@ export default async function StudentDashboardPage() {
               Welcome back, {data.welcomeName}!
             </h1>
             <p className="mt-1 text-sm text-grey-60">
-              Keep learning, keep growing — you&apos;re doing great.
+              {data.activeCourseCount > 0 ? "Continue your enrolled learning." : "You are not enrolled in an active course yet."}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/student/learning">
-                <Button>Continue Learning</Button>
+              <Link href={data.activeCourseCount > 0 ? "/student/learning" : "/student/batches"}>
+                <Button>{data.activeCourseCount > 0 ? "Continue Learning" : "Find a Batch"}</Button>
               </Link>
               <ScheduleDialog sessions={sessions} />
             </div>
           </div>
           <div className="flex flex-col items-center gap-1 rounded-2xl bg-grey-10 p-4">
             <p className="text-xs font-medium text-grey-60">
-              This week&apos;s progress
+              Course completion
             </p>
             <ProgressRing percent={data.weekProgressPercent} color="#22C55E" />
-            <p className="text-xs font-medium text-success-80">Keep it up! ↗</p>
+
           </div>
         </Card>
 
@@ -99,6 +98,7 @@ export default async function StudentDashboardPage() {
           <h2 className="font-display text-base font-bold text-primary">
             Top Performers
           </h2>
+          {data.topPerformers.length === 0 && <p className="mt-3 text-sm text-grey-60">No scored results in your active batches yet.</p>}
           <div className="mt-4 grid grid-cols-3 gap-3">
             {data.topPerformers.map((p) => (
               <div
@@ -114,7 +114,7 @@ export default async function StudentDashboardPage() {
                 <p className="mt-2 text-xs font-semibold text-primary">
                   {p.name}
                 </p>
-                <p className="text-[10px] text-grey-50">{p.track}</p>
+                <p className="text-[10px] text-grey-50">{p.track} · {p.batch}</p>
                 <span className="mt-1 text-[10px] font-semibold text-grey-60">
                   {p.rank === 1 ? "First" : p.rank === 2 ? "Second" : "Third"}
                 </span>
@@ -126,16 +126,13 @@ export default async function StudentDashboardPage() {
         <Card className="p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-base font-bold text-primary">
-              Rank List
+              Batch Rank List
             </h2>
-            <Link
-              href="/student/career"
-              className="flex items-center gap-1 text-xs font-medium text-secondary hover:underline"
-            >
-              View all <ArrowRight className="h-3 w-3" />
-            </Link>
+
           </div>
-          <table className="w-full text-sm">
+          {data.rankList.length === 0 ? (
+            <p className="text-sm text-grey-60">Ranking appears after a valid assessment is scored in an enrolled batch.</p>
+          ) : <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-grey-20 text-left text-xs font-medium text-grey-50">
                 <th className="pb-2 pr-2">Rank</th>
@@ -146,18 +143,18 @@ export default async function StudentDashboardPage() {
             <tbody>
               {data.rankList.map((row) => (
                 <tr
-                  key={row.rank}
+                  key={row.id}
                   className="border-b border-grey-20/60 last:border-0"
                 >
                   <td className="py-2 pr-2 font-semibold text-primary">
                     {row.rank}
                   </td>
                   <td className="py-2 pr-2 text-grey-70">{row.name}</td>
-                  <td className="py-2 text-grey-60">{row.course}</td>
+                  <td className="py-2 text-grey-60">{row.course}<span className="block text-xs">{row.batch}</span></td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
         </Card>
       </div>
     </div>

@@ -1,0 +1,32 @@
+name: FR04B frontend QA (build only)
+on:
+  push:
+    branches: [development/m2-fr04b-20261221]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_PROXY_PATH: /api/backend
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_API_URL: https://delighcampus.itsdeligh.com/api/v1
+      - run: tar -czf frontend-build.tar.gz .next public package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fr04b-frontend-qa-build
+          path: frontend-build.tar.gz
+          if-no-files-found: error
+          retention-days: 7

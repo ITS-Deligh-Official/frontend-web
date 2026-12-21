@@ -7,7 +7,6 @@ import {
   useState,
 } from "react";
 
-import { usePathname } from "next/navigation";
 
 import {
   getWorkspaceAccess,
@@ -29,7 +28,6 @@ const REQUEST_TIMEOUT = 60000;
 export function useWorkspaceAccess(
   role: DashboardRole | null,
 ) {
-  const pathname = usePathname();
 
   const [state, setState] = useState<AccessState>({
     role: null,
@@ -203,7 +201,7 @@ export function useWorkspaceAccess(
         focusChanged,
       );
     };
-  }, [role, pathname, revision]);
+  }, [role, revision]);
 
   const current =
     state.role === role

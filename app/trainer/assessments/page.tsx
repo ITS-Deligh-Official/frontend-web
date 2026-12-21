@@ -1,8 +1,9 @@
+import AuthoredAssignmentForm from "@/components/dashboard/trainer/AuthoredAssignmentForm";
 import { trainerService } from "@/services/trainer/trainer.service";
 import { TrainerAssessmentsView } from "@/components/dashboard/trainer/TrainerViews";
 export default async function Page() {
   return (
-    <TrainerAssessmentsView data={await trainerService.getAssessments()} />
+    <div className="space-y-6"><AuthoredAssignmentForm/><TrainerAssessmentsView data={await trainerService.getAssessments()} /></div>
   );
 }
 
