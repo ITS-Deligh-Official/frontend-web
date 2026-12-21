@@ -67,9 +67,9 @@ export async function middleware(request: NextRequest) {
   }
   if (AUTH_ROUTES.some((route) => pathname.startsWith(route)) && token) {
     const role = await verifiedRole(request.cookies.get(ROLE_COOKIE)?.value);
-    return NextResponse.redirect(
-      new URL(getRoleHome(role ?? undefined), request.url),
-    );
+    // A stale or missing role cookie must not send the login page back
+    // into a protected-route redirect loop. A fresh sign-in can replace it.
+    if (role) return NextResponse.redirect(new URL(getRoleHome(role), request.url));
   }
   return NextResponse.next();
 }

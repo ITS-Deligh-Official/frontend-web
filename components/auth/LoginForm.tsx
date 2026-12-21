@@ -148,10 +148,18 @@ export default function LoginForm() {
 
         <ErrorMessage message={submitError ?? (
           oauthError === "oauth_failed" || oauthError === "oauth_invalid_user"
-            ? "Google sign-in could not be completed. If you already have a Campus account, use your original sign-in method; existing accounts require secure Google linking."
+            ? "Google sign-in could not be completed. Existing accounts must be connected securely before Google sign-in."
             : undefined
         )} />
 
+        {(oauthError === "oauth_failed" || oauthError === "oauth_invalid_user") && (
+          <div className="rounded-lg border border-grey-20 bg-grey-5 p-3 text-sm space-y-2">
+            <p>Already registered? Sign in with your Campus email and password, then open Google account security in your workspace to connect Google.</p>
+            <p>Admin, Super Admin and Institution accounts currently use password sign-in.</p>
+            <Link href="/forgot-password" className="font-medium text-secondary underline">Reset your Campus password</Link>
+            <p>New to Campus? You can also create an account and verify your email.</p>
+          </div>
+        )}
         <Button type="submit" disabled={isSubmitting} className="w-full">
           <LogIn className="h-4 w-4" />
 
@@ -165,6 +173,8 @@ export default function LoginForm() {
             window.location.assign("/api/auth/google");
           }}
         />
+
+        <p className="text-xs text-grey-60">New Google accounts start as Student. For Trainer or Recruiter registration, create an account and connect Google after verification.</p>
 
         <AuthFooter>
           Don&apos;t have an account?{" "}

@@ -226,7 +226,7 @@ export default function DashboardShell({
             </section>
           ) : mayRender ? (
             <>
-              {personalProfile && (role === "student" || role === "trainer" || role === "recruiter") && (
+              {(role === "student" || role === "trainer" || role === "recruiter") && (personalProfile || pathname === `/${role}/dashboard`) && (
                 <Link className="mb-4 inline-block text-sm font-medium text-secondary underline" href="/account-security/google">Google account security</Link>
               )}
               {children}
