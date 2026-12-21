@@ -379,7 +379,6 @@ export function TrainerAssessmentsView({
       <PageHead
         title="Assessments"
         description="Control center for evaluations, grading, and student feedback."
-        action={<Button>Create Assessment</Button>}
       />
       <MetricCards items={data.metrics} />
       {data.assessments.length ? (

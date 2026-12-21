@@ -4,12 +4,15 @@
 export interface TopPerformer {
   id: string;
   name: string;
-  track: string; // e.g. "UI/UX Design"
+  track: string; // actual course title
+  batch: string;
   rank: 1 | 2 | 3;
   avatarUrl?: string;
 }
 
 export interface RankListEntry {
+  id: string;
+  batch: string;
   rank: number;
   name: string;
   course: string;
@@ -40,6 +43,7 @@ export interface StudentScheduleItem {
 export interface StudentDashboardData {
   welcomeName: string;
   weekProgressPercent: number;
+  activeCourseCount: number;
   summaryCards: DashboardSummaryCard[];
   topPerformers: TopPerformer[];
   rankList: RankListEntry[];
