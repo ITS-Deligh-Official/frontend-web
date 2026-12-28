@@ -78,6 +78,10 @@ export function useLogin() {
         );
       setSession(session);
       toast.success("Welcome back!");
+      if (searchParams.get("error") === "google_connect_required" && ["student","trainer","recruiter"].includes(session.user.role) && session.user.roles.every(role => ["student","trainer","recruiter"].includes(role))) {
+        router.replace("/account-security/google");
+        return session;
+      }
       router.replace(
         safeRedirect(
           searchParams.get("redirect"),

@@ -221,6 +221,7 @@ export default function SignupForm() {
           <UserPlus className="h-4 w-4" />
           {isSubmitting ? "Creating account…" : "Create Account"}
         </Button>
+        <Link href="/google-onboarding" className="block text-center rounded-lg border border-grey-20 px-4 py-3 text-sm font-medium text-secondary">Create an account with Google</Link>
         <AuthFooter>
           Already have an account?{" "}
           <Link

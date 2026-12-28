@@ -89,7 +89,10 @@ export async function GET(request: NextRequest) {
 
     const role = primaryRole(roles);
 
-    const response = redirect(getRoleHome(role));
+    const needsProfile = request.nextUrl.searchParams.get("onboarding") === "1"
+      && ["student","trainer","recruiter"].includes(role)
+      && (typeof user.mobile !== "string" || !user.mobile.trim());
+    const response = redirect(needsProfile ? `/${role}/profile` : getRoleHome(role));
 
     response.cookies.set(
       SERVER_CONFIG.roleCookieName,
