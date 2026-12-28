@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { chromium } from "playwright";
+import { pathToFileURL } from "node:url";
+const {chromium}=await import(pathToFileURL(process.env.M22_PLAYWRIGHT_PATH).href);
 
 const origin="https://delighcampus.itsdeligh.com";
 const local="http://127.0.0.1:3199";

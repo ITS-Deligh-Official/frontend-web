@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   qa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -25,9 +25,9 @@ jobs:
           NEXT_PUBLIC_API_URL: https://delighcampus.itsdeligh.com/api/v1
       - name: Native browser Google linking regression (synthetic)
         run: |
-          npm install --no-save --package-lock=false playwright@1.56.1
-          npx playwright install --with-deps chromium
-          node tests/m22/google-link-browser.mjs
+          npm install --prefix "$RUNNER_TEMP/m22-browser" --no-package-lock --no-save playwright@1.56.1
+          "$RUNNER_TEMP/m22-browser/node_modules/.bin/playwright" install --with-deps chromium
+          M22_PLAYWRIGHT_PATH="$RUNNER_TEMP/m22-browser/node_modules/playwright/index.mjs" node tests/m22/google-link-browser.mjs
       - run: tar -czf frontend-build.tar.gz .next public package.json package-lock.json
       - uses: actions/upload-artifact@v4
         with:
