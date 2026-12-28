@@ -87,7 +87,7 @@ export default function Page(){
                 </select>
               </label>{orgError&&<p role="alert" className="text-sm text-red-700">{orgError}</p>}
             </>}
-            {form.action==="APPROVE"&&<p className="text-sm">Approval enables the authorized institution's roster and eligible batch operations. Confirm the verification checks before proceeding.</p>}
+            {form.action==="APPROVE"&&<p className="text-sm">Approval enables the authorized institution&apos;s roster and eligible batch operations. Confirm the verification checks before proceeding.</p>}
             <label className="block text-sm font-medium">Audit reason (12–500 characters)
               <textarea maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/>
             </label>
