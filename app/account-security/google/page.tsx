@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { SERVER_CONFIG } from "@/lib/config/server";
 import { singleCookie, validBearer } from "@/lib/security/web-boundary";
 export const dynamic="force-dynamic";
-export const metadata={title:"Google account security | Deligh Campus",referrer:"no-referrer" as const};
+export const metadata={title:"Google account security | Deligh Campus",referrer:"same-origin" as const};
 const messages:Record<string,string>={linked:"The linking flow reported success. Log out of Campus and choose Continue with Google to verify your next sign-in.",session:"Your session is unavailable. Sign in again and restart the operation.",pending:"An existing linking request is pending. Complete it or allow five minutes for the browser binding to expire.",invalid:"Enter your current password (maximum 72 UTF-8 bytes).",limited:"Too many attempts. Try again later.",denied:"The request was not authorized. Check your account eligibility and password.",unavailable:"Account linking could not be confirmed. Do not repeat a callback; start again when the service is available.",cancelled:"Google authorization was cancelled or invalid. A pending browser binding may remain for up to five minutes."};
 export default async function Page({searchParams}:{searchParams:Promise<{result?:string|string[]}>}) {
   const query=await searchParams;
